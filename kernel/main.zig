@@ -1,37 +1,73 @@
-const console = @import("console.zig");
+const c = @import("c");
 
-const MB_HEADER_MAGIC = 0x1BADB002;
-const MB_FLAG_ALIGN = 1 << 0;
-const MB_FLAG_MEMINFO = 1 << 1;
-const FLAGS = MB_FLAG_ALIGN | MB_FLAG_MEMINFO;
-
-const MultibootHeader = packed struct(u128) {
-    magic: u32 = MB_HEADER_MAGIC,
-    flags: u32 = FLAGS,
-    checksum: u32,
-    padding: u32 = 0,
+export var limine_base_revision: [3]u64 align(8) linksection(".limine_requests") = .{
+    0xf9562b2d5c95a6c8, 0x6a7b384944536bdc, 6,
 };
 
-export var multiboot: MultibootHeader align(4) linksection(".multiboot") = .{ .checksum = ~@as(u32, (MB_HEADER_MAGIC + FLAGS)) + 1 };
+export var framebuffer_request: c.limine_framebuffer_request linksection(".limine_requests") = .{
+    .id = .{ 0xc7b1dd30df4c8b88, 0x0a82e883a194f07b, 0x9d5827dcd881dd75, 0xa3148604f6fab11b },
+    .revision = 0,
+};
 
-var stack_bytes: [16 * 1024]u8 align(16) linksection(".bss") = undefined;
+export var limine_requests_start_marker: [4]u64 align(8) linksection(".limine_requests_start") = .{ 0xf6b8f4b39de7d1ae, 0xfab91a6940fcb9cf, 0x785c6ed015d3e316, 0x181e920a7852b9d9 };
 
-export fn _start() callconv(.naked) noreturn {
-    asm volatile (
-        \\ movl %[stack_top], %%esp
-        \\ movl %%esp, %%ebp
-        \\ call %[kmain:P]
-        :
-        : [stack_top] "i" (stack_bytes[stack_bytes.len..].ptr),
-          [kmain] "X" (&kmain),
-    );
+export var limine_requests_start_end: [2]u64 align(8) linksection(".limine_requests_end") = .{ 0xadc0e0531bb10d03, 0x9572709f31764c62 };
+
+fn fb_channel(value: u8, mask_size: u8, mask_shift: u8) u32 {
+    const size: u6 = @intCast(mask_size);
+    const shift: u6 = @intCast(mask_shift);
+    const max = (@as(u64, 1) << size) - 1;
+    const v: u64 = @intCast(value);
+    const scaled = ((v * max) / 255);
+    return @intCast(scaled << shift);
 }
 
-noinline fn kmain() callconv(.c) noreturn {
-    console.init();
-    console.print("[MORGAN]: {s}", .{"Good work"});
+fn fb_pixel(fb: *c.limine_framebuffer, red: u8, green: u8, blue: u8) u32 {
+    return fb_channel(red, fb.red_mask_size, fb.red_mask_shift) | fb_channel(green, fb.green_mask_size, fb.green_mask_shift) | fb_channel(blue, fb.blue_mask_size, fb.blue_mask_shift);
+}
 
+fn fb_pattern(fb: *c.limine_framebuffer) void {
+    const address = fb.address orelse unreachable;
+    const fb_ptr: [*]volatile u32 = @ptrCast(@alignCast(address));
+    for (0..fb.height) |y| {
+        for (0..fb.width) |x| {
+            const nX: u8 = @intCast(x * 255 / fb.width);
+            const nY: u8 = @intCast(y * 255 / fb.height);
+            fb_ptr[y * (fb.pitch / 4) + x] = fb_pixel(fb, 0, nY, nX);
+        }
+    }
+}
+
+fn hcf() noreturn {
     while (true) {
         asm volatile ("hlt");
     }
+}
+
+export fn kmain() callconv(.c) noreturn {
+    if (limine_base_revision[2] != 0) {
+        hcf();
+    }
+
+    const response = framebuffer_request.response;
+
+    if (response == null) {
+        hcf();
+    }
+
+    const fb_response = response.*;
+
+    if (fb_response.framebuffer_count == 0) {
+        hcf();
+    }
+
+    for (0..fb_response.framebuffer_count) |i| {
+        const framebuffer: *c.limine_framebuffer = fb_response.framebuffers[i];
+
+        if ((framebuffer.memory_model != 1) or (framebuffer.bpp != 32)) {
+            hcf();
+        }
+        fb_pattern(framebuffer);
+    }
+    hcf();
 }
