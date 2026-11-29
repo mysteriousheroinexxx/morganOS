@@ -44,6 +44,9 @@ pub fn build(b: *std.Build) void {
     // zig fmt: on
 
     kernel.setLinkerScript(b.path("kernel/linker.ld"));
+
+    kernel.entry = .{ .symbol_name = "kmain" };
+
     b.installArtifact(kernel);
 
     const make_iso = b.addSystemCommand(&.{
