@@ -38,8 +38,8 @@ pub fn build(b: *std.Build) void {
             .{ .name = "c", .module = translate.createModule() },
         } }),
 
-        // .use_llvm = true,
-        // .use_lld = true,
+        .use_llvm = true,
+        .use_lld = true,
     });
     // zig fmt: on
 

@@ -4,3 +4,7 @@ zig-pkg/
 *.o
 morgan.iso
 isodir
+iso_root/
+limine-binary
+limine-binary.tar.gz
+image.iso

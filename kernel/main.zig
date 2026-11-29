@@ -7,6 +7,7 @@ export var limine_base_revision: [3]u64 align(8) linksection(".limine_requests")
 export var framebuffer_request: c.limine_framebuffer_request linksection(".limine_requests") = .{
     .id = .{ 0xc7b1dd30df4c8b88, 0x0a82e883a194f07b, 0x9d5827dcd881dd75, 0xa3148604f6fab11b },
     .revision = 0,
+    .response = null,
 };
 
 export var limine_requests_start_marker: [4]u64 align(8) linksection(".limine_requests_start") = .{ 0xf6b8f4b39de7d1ae, 0xfab91a6940fcb9cf, 0x785c6ed015d3e316, 0x181e920a7852b9d9 };
@@ -45,11 +46,12 @@ fn hcf() noreturn {
 }
 
 export fn kmain() callconv(.c) noreturn {
-    if (limine_base_revision[2] != 0) {
+    const base_rev = @as(*const volatile u64, &limine_base_revision[2]).*;
+    if (base_rev != 0) {
         hcf();
     }
 
-    const response = framebuffer_request.response;
+    const response = @as(*const volatile @TypeOf(framebuffer_request.response), &framebuffer_request.response).*;
 
     if (response == null) {
         hcf();
