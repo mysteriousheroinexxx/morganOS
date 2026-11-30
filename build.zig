@@ -8,7 +8,6 @@ pub fn build(b: *std.Build) void {
         .os_tag = .freestanding,
         .abi = .none,
 
-        // Enabling software float as SIMD is being disabled
         .cpu_features_add = std.Target.x86.featureSet(&.{
             .sse,
             .sse2,
@@ -24,7 +23,7 @@ pub fn build(b: *std.Build) void {
         .root_source_file = b.path("kernel/limine/limine.h"),
         .target = target,
         .optimize = optimize,
-        .link_libc = false,
+        // .link_libc = false,
     });
 
     const kernel = b.addExecutable(.{
