@@ -96,20 +96,6 @@ fn hcf() noreturn {
 }
 
 pub fn print(comptime fmt: []const u8, args: anytype) void {
-    _ = fmt;
-    _ = args;
-
-    printString("1. ENTERED\n");
-
-    var buffer: [128]u8 = undefined;
-
-    printString("2. BUFFER CREATED\n");
-
-    const ptr: *volatile u8 = &buffer[0];
-
-    printString("3. BEFORE WRITE\n");
-
-    ptr.* = 0x5A;
-
-    printString("4. AFTER WRITE\n");
+    var w = writer(&.{});
+    w.print(fmt, args) catch return;
 }

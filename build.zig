@@ -37,10 +37,10 @@ pub fn build(b: *std.Build) void {
         .use_lld = true,
     });
     // zig fmt: on
-
+    kernel.root_module.addAssemblyFile(b.path("kernel/entry.s"));
     kernel.setLinkerScript(b.path("kernel/linker.ld"));
 
-    kernel.entry = .{ .symbol_name = "kmain" };
+    kernel.entry = .{ .symbol_name = "_start" };
 
     b.installArtifact(kernel);
 
