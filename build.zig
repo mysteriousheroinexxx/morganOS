@@ -8,11 +8,6 @@ pub fn build(b: *std.Build) void {
         .os_tag = .freestanding,
         .abi = .none,
 
-        .cpu_features_add = std.Target.x86.featureSet(&.{
-            .sse,
-            .sse2,
-        }),
-
         .cpu_features_sub = std.Target.x86.featureSet(&.{
             .avx,
             .avx2,
@@ -20,10 +15,10 @@ pub fn build(b: *std.Build) void {
     });
 
     const translate = b.addTranslateC(.{
-        .root_source_file = b.path("kernel/limine/limine.h"),
+        .root_source_file = b.path("kernel/c.h"),
         .target = target,
         .optimize = optimize,
-        // .link_libc = false,
+        .link_libc = false,
     });
 
     const kernel = b.addExecutable(.{
@@ -33,6 +28,7 @@ pub fn build(b: *std.Build) void {
         .target = target, 
         .optimize = optimize, 
         .code_model = .kernel, 
+        .red_zone = false,
         .imports = &.{
             .{ .name = "c", .module = translate.createModule() },
         } }),

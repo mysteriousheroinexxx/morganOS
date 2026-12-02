@@ -1,5 +1,5 @@
 const c = @import("c");
-
+const console = @import("lib/console/console.zig");
 export var limine_base_revision: [3]u64 align(8) linksection(".limine_requests") = .{
     0xf9562b2d5c95a6c8, 0x6a7b384944536bdc, 6,
 };
@@ -69,7 +69,12 @@ export fn kmain() callconv(.c) noreturn {
         if ((framebuffer.memory_model != 1) or (framebuffer.bpp != 32)) {
             hcf();
         }
-        fb_pattern(framebuffer);
+        // fb_pattern(framebuffer);
+        // console.printChar(framebuffer, 'M', 0x00FFF0);
+        // console.printChar(framebuffer, '\n', 0x00FFF0);
+        // console.printChar(framebuffer, 'M', 0x00FFF0);
+        console.init(framebuffer, 0x00FFF0);
+        console.print("{s}", .{"Hello how are you"});
     }
     hcf();
 }

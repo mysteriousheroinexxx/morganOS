@@ -1,9 +1,9 @@
 #!/bin/sh
 set -eu
 
-# Download Limine
-curl -fL -o limine-binary.tar.gz \
-    https://github.com/Limine-Bootloader/Limine/releases/latest/download/limine-binary.tar.gz
+# # Download Limine
+# curl -fL -o limine-binary.tar.gz \
+#     https://github.com/Limine-Bootloader/Limine/releases/latest/download/limine-binary.tar.gz
 
 # Extract and build
 rm -rf limine-binary
