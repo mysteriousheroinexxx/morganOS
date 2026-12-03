@@ -74,7 +74,7 @@ export fn kmain() callconv(.c) noreturn {
         // console.printChar(framebuffer, '\n', 0x00FFF0);
         // console.printChar(framebuffer, 'M', 0x00FFF0);
         console.init(framebuffer, 0x00FFF0);
-        console.print("{s}", .{"Hello how are you"});
+        console.print("{s}", .{"[ MORGAN ]: Good Boy!"});
     }
     hcf();
 }
