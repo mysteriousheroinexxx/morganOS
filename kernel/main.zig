@@ -1,5 +1,6 @@
 const c = @import("c");
 const console = @import("lib/console/console.zig");
+const gdt = @import("arch/x86_64/gdt.zig");
 export var limine_base_revision: [3]u64 align(8) linksection(".limine_requests") = .{
     0xf9562b2d5c95a6c8, 0x6a7b384944536bdc, 6,
 };
@@ -47,5 +48,6 @@ export fn kmain() callconv(.c) noreturn {
         console.init(framebuffer, 0x00FFF0);
         console.print("{s}", .{"[ MORGAN ]: Good Boy!"});
     }
+    gdt.initGDT();
     hcf();
 }

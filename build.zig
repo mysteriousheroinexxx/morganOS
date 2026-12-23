@@ -38,6 +38,7 @@ pub fn build(b: *std.Build) void {
     });
     // zig fmt: on
     kernel.root_module.addAssemblyFile(b.path("kernel/entry.s"));
+    kernel.root_module.addAssemblyFile(b.path("kernel/arch/x86_64/gdt.s"));
     kernel.setLinkerScript(b.path("kernel/linker.ld"));
 
     kernel.entry = .{ .symbol_name = "_start" };
