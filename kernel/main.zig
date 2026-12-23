@@ -14,31 +14,6 @@ export var limine_requests_start_marker: [4]u64 align(8) linksection(".limine_re
 
 export var limine_requests_start_end: [2]u64 align(8) linksection(".limine_requests_end") = .{ 0xadc0e0531bb10d03, 0x9572709f31764c62 };
 
-fn fb_channel(value: u8, mask_size: u8, mask_shift: u8) u32 {
-    const size: u6 = @intCast(mask_size);
-    const shift: u6 = @intCast(mask_shift);
-    const max = (@as(u64, 1) << size) - 1;
-    const v: u64 = @intCast(value);
-    const scaled = ((v * max) / 255);
-    return @intCast(scaled << shift);
-}
-
-fn fb_pixel(fb: *c.limine_framebuffer, red: u8, green: u8, blue: u8) u32 {
-    return fb_channel(red, fb.red_mask_size, fb.red_mask_shift) | fb_channel(green, fb.green_mask_size, fb.green_mask_shift) | fb_channel(blue, fb.blue_mask_size, fb.blue_mask_shift);
-}
-
-fn fb_pattern(fb: *c.limine_framebuffer) void {
-    const address = fb.address orelse unreachable;
-    const fb_ptr: [*]volatile u32 = @ptrCast(@alignCast(address));
-    for (0..fb.height) |y| {
-        for (0..fb.width) |x| {
-            const nX: u8 = @intCast(x * 255 / fb.width);
-            const nY: u8 = @intCast(y * 255 / fb.height);
-            fb_ptr[y * (fb.pitch / 4) + x] = fb_pixel(fb, 0, nY, nX);
-        }
-    }
-}
-
 fn hcf() noreturn {
     while (true) {
         asm volatile ("hlt");
@@ -69,10 +44,6 @@ export fn kmain() callconv(.c) noreturn {
         if ((framebuffer.memory_model != 1) or (framebuffer.bpp != 32)) {
             hcf();
         }
-        // fb_pattern(framebuffer);
-        // console.printChar(framebuffer, 'M', 0x00FFF0);
-        // console.printChar(framebuffer, '\n', 0x00FFF0);
-        // console.printChar(framebuffer, 'M', 0x00FFF0);
         console.init(framebuffer, 0x00FFF0);
         console.print("{s}", .{"[ MORGAN ]: Good Boy!"});
     }

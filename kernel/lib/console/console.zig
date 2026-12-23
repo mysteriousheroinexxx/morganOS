@@ -50,7 +50,6 @@ pub fn init(fb: *c.limine_framebuffer, color: u32) void {
     g_color = color;
 }
 
-/// Broken System right now. Use print
 fn drain(
     w: *std.Io.Writer,
     data: []const []const u8,
@@ -87,12 +86,6 @@ pub fn writer(buffer: []u8) std.Io.Writer {
     return .{ .buffer = buffer, .end = 0, .vtable = &.{
         .drain = drain,
     } };
-}
-
-fn hcf() noreturn {
-    while (true) {
-        asm volatile ("hlt");
-    }
 }
 
 pub fn print(comptime fmt: []const u8, args: anytype) void {
