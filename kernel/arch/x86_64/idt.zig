@@ -55,7 +55,7 @@ fn setIDTDescriptors(vector: usize, id: *InterruptDescriptor, isr: u64, flags: u
 }
 
 // TODO(MHXXX): add these too SS:RSP (original RSP) -> RFLAGS -> CS -> RIP
-const Registers = packed struct(u1088) {
+const Registers = packed struct(u1408) {
     rax: u64,
     rbx: u64,
     rcx: u64,
@@ -73,6 +73,11 @@ const Registers = packed struct(u1088) {
     r8: u64,
     exception_no: u64,
     error_no: u64,
+    rip: u64,
+    cs: u64,
+    rflags: u64,
+    rsp: u64,
+    ss: u64,
 };
 
 // zig fmt: off
@@ -112,15 +117,16 @@ const errorTable = [_][]const u8{
 };
 
 // zig fmt: on
-
 export fn exception_handler(regis: *Registers) callconv(.c) void {
-    if (regis.exception_no == 3) {
-        console.print("KERNEL PANIC: {s}\n", .{errorTable[regis.exception_no]});
-        return;
-    }
+    // if (regis.exception_no == 3) {
+    //     console.print("KERNEL PANIC: {s}\n", .{errorTable[regis.exception_no]});
+    //     return;
+    // }
     if (regis.exception_no < 32) {
         console.print("KERNEL PANIC: {s}\n", .{errorTable[regis.exception_no]});
-        //TODO(MHXXX): Print the stack.
+        inline for (comptime std.meta.fieldNames(Registers)) |name| {
+            console.print("{s} = {x}\n", .{ name, @field(regis, name) });
+        }
     } else {
         interrupt_handler(regis);
     }
