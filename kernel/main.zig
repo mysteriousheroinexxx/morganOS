@@ -1,6 +1,7 @@
 const c = @import("c");
-const console = @import("lib/console/console.zig");
+const console = @import("console");
 const gdt = @import("arch/x86_64/gdt.zig");
+const idt = @import("arch/x86_64/idt.zig");
 export var limine_base_revision: [3]u64 align(8) linksection(".limine_requests") = .{
     0xf9562b2d5c95a6c8, 0x6a7b384944536bdc, 6,
 };
@@ -46,8 +47,13 @@ export fn kmain() callconv(.c) noreturn {
             hcf();
         }
         console.init(framebuffer, 0x00FFF0);
-        console.print("{s}", .{"[ MORGAN ]: Good Boy!"});
+        console.print("{s}", .{"[ MORGAN ]: Good Boy! Framebuffer print works\n"});
     }
     gdt.initGDT();
+    idt.initIDT();
+    console.print("[ MORGAN ] Before int3.\n", .{});
+    asm volatile ("int3");
+    console.print("[ MORGAN ] After int3, job as usual.\n", .{});
+    console.print("[ MORGAN ] Interrupt system working.\n", .{});
     hcf();
 }
