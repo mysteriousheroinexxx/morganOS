@@ -1,14 +1,14 @@
 const std = @import("std");
 const console = @import("console");
 const InterruptDescriptor = packed struct(u128) {
-    isr_low: u16,
-    kernel_cs: u16,
-    ist: u3,
-    reserved1: u5,
-    type_attributes: u8,
-    isr_mid: u16,
-    isr_high: u32,
-    reserved2: u32,
+    isr_low: u16 = 0,
+    kernel_cs: u16 = 0,
+    ist: u3 = 0,
+    reserved1: u5 = 0,
+    type_attributes: u8 = 0,
+    isr_mid: u16 = 0,
+    isr_high: u32 = 0,
+    reserved2: u32 = 0,
 };
 
 const max_idt_desc = 256;
@@ -20,7 +20,7 @@ const Idtr = packed struct(u80) {
 
 var vectors: [max_idt_desc]bool = @splat(false);
 
-var IDT: [max_idt_desc]InterruptDescriptor = undefined;
+var IDT: [max_idt_desc]InterruptDescriptor = @splat(.{});
 
 extern const isr_stub_table: [32]u64;
 
@@ -34,6 +34,7 @@ pub fn initIDT() void {
 
     for (0..32) |i| {
         setIDTDescriptors(i, &IDT[i], (isr_stub_table[i]), 0x8E);
+        vectors[i] = true;
     }
 
     flush_idt(&idtr);
@@ -54,7 +55,6 @@ fn setIDTDescriptors(vector: usize, id: *InterruptDescriptor, isr: u64, flags: u
     id.reserved2 = 0;
 }
 
-// TODO(MHXXX): add these too SS:RSP (original RSP) -> RFLAGS -> CS -> RIP
 const Registers = packed struct(u1408) {
     rax: u64,
     rbx: u64,
@@ -63,14 +63,14 @@ const Registers = packed struct(u1408) {
     rsi: u64,
     rdi: u64,
     rbp: u64,
-    r15: u64,
-    r14: u64,
-    r13: u64,
-    r12: u64,
-    r11: u64,
-    r10: u64,
-    r9: u64,
     r8: u64,
+    r9: u64,
+    r10: u64,
+    r11: u64,
+    r12: u64,
+    r13: u64,
+    r14: u64,
+    r15: u64,
     exception_no: u64,
     error_no: u64,
     rip: u64,
@@ -118,10 +118,6 @@ const errorTable = [_][]const u8{
 
 // zig fmt: on
 export fn exception_handler(regis: *Registers) callconv(.c) void {
-    // if (regis.exception_no == 3) {
-    //     console.print("KERNEL PANIC: {s}\n", .{errorTable[regis.exception_no]});
-    //     return;
-    // }
     if (regis.exception_no < 32) {
         console.print("KERNEL PANIC: {s}\n", .{errorTable[regis.exception_no]});
         inline for (comptime std.meta.fieldNames(Registers)) |name| {
